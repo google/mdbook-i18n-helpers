@@ -1355,6 +1355,20 @@ The document[^1] text.
     }
 
     #[test]
+    fn is_codeblock_group_accepts_fenced_and_indented_blocks() {
+        let fenced = extract_events("```rust\nlet x = 1;\n```", None);
+        let indented = extract_events("    let x = 1;", None);
+        assert!(is_codeblock_group(&fenced));
+        assert!(is_codeblock_group(&indented));
+    }
+
+    #[test]
+    fn is_codeblock_group_rejects_a_paragraph_with_inline_code() {
+        let events = extract_events("Use `let` to bind a value.", None);
+        assert!(!is_codeblock_group(&events));
+    }
+
+    #[test]
     fn extract_messages_code_block() {
         assert_extract_messages(
             "Preamble\n```rust\n// Example:\nfn hello() {\n  some_code()\n\n  todo!()\n}\n```\nPostamble",
