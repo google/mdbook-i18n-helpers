@@ -145,4 +145,11 @@ mod tests {
 
         assert_eq!(get_str(&unique_path_builder), "foo-1/bar-1.pot");
     }
+
+    #[test]
+    fn chapter_filename_preserves_hyphens_and_drops_punctuation() {
+        let mut builder = UniquePathBuilder::new(1);
+        builder.push("Hands-on Rust!");
+        assert_eq!(get_str(&builder), "hands-on-rust.pot");
+    }
 }
