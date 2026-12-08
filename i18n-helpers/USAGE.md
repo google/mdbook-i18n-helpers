@@ -292,15 +292,20 @@ MDBOOK_OUTPUT='{"xgettext": {"skip-codeblock-languages": ["toml", "shell"]}}' \
   mdbook build -d po
 ```
 
-A language is compared with the first word after the opening code fence and the
-case is ignored. The example above will thus also skip a code block which starts
+Each language is compared with the first word after the opening code fence,
+ignoring case. The example above will thus also skip a code block which starts
 with `` ```toml,editable ``. Other names for the same language are not skipped:
 if your book uses both `sh` and `shell`, then you must list both. Code blocks
 without a language are not affected.
 
 The skipped code blocks are left out of the `messages.pot` file. Their messages
 will be marked as old in your `xx.po` files the next time you update them with
-`msgmerge`, and `mdbook-gettext` will then show the code blocks untranslated.
+`msgmerge`.
+
+> **Note:** This only changes which messages are extracted. `mdbook-gettext`
+> does not know about the skipped languages: if a string or comment in a skipped
+> code block is also a message somewhere else in your book, then it is still
+> translated.
 
 ## Normalizing Existing PO Files
 

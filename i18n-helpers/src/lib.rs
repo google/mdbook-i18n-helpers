@@ -719,7 +719,7 @@ fn extract_trailing_whitespaces<'a>(buf: &mut Vec<(usize, Event<'a>)>) -> Vec<(u
 /// The language is the first word of the info string: it is `rust`
 /// for both `rust,editable` and `rust editable`. The comparison
 /// ignores ASCII case. A code block without a language never matches.
-fn is_codeblock_in_languages(kind: &CodeBlockKind<'_>, languages: &[String]) -> bool {
+fn is_codeblock_in_languages<S: AsRef<str>>(kind: &CodeBlockKind<'_>, languages: &[S]) -> bool {
     let CodeBlockKind::Fenced(info_string) = kind else {
         return false;
     };
@@ -730,14 +730,14 @@ fn is_codeblock_in_languages(kind: &CodeBlockKind<'_>, languages: &[String]) -> 
     !language.is_empty()
         && languages
             .iter()
-            .any(|skipped| skipped.eq_ignore_ascii_case(language))
+            .any(|skipped| skipped.as_ref().eq_ignore_ascii_case(language))
 }
 
 /// Skip the code blocks written in one of `languages`.
 ///
 /// The translatable groups of these code blocks are turned into
 /// skipped groups. All other groups are returned unchanged.
-fn skip_codeblocks<'a>(groups: Vec<Group<'a>>, languages: &[String]) -> Vec<Group<'a>> {
+fn skip_codeblocks<'a, S: AsRef<str>>(groups: Vec<Group<'a>>, languages: &[S]) -> Vec<Group<'a>> {
     let mut in_skipped_codeblock = false;
     groups
         .into_iter()
@@ -887,7 +887,7 @@ impl From<&str> for ExtractedMessage {
 /// );
 /// ```
 pub fn extract_messages(document: &str) -> Result<Vec<(usize, ExtractedMessage)>, CmarkError> {
-    extract_messages_skipping_codeblocks(document, &[])
+    extract_messages_skipping_codeblocks::<&str>(document, &[])
 }
 
 /// Extract translatable strings from `document`, leaving out the code
@@ -898,6 +898,9 @@ pub fn extract_messages(document: &str) -> Result<Vec<(usize, ExtractedMessage)>
 /// `skip_languages`. The language is the first word of the info
 /// string, so `rust` is the language of a code block which starts
 /// with `` ```rust,editable ``. The comparison ignores ASCII case.
+///
+/// Only the extraction is affected: [`translate_events`] does not
+/// know about the skipped languages.
 ///
 /// # Examples
 ///
@@ -910,13 +913,13 @@ pub fn extract_messages(document: &str) -> Result<Vec<(usize, ExtractedMessage)>
 ///                 name = \"hello\"\n\
 ///                 ```\n";
 /// assert_eq!(
-///     extract_messages_skipping_codeblocks(document, &[String::from("toml")]).unwrap(),
+///     extract_messages_skipping_codeblocks(document, &["toml"]).unwrap(),
 ///     vec![(1, "Some text.".into())],
 /// );
 /// ```
-pub fn extract_messages_skipping_codeblocks(
+pub fn extract_messages_skipping_codeblocks<S: AsRef<str>>(
     document: &str,
-    skip_languages: &[String],
+    skip_languages: &[S],
 ) -> Result<Vec<(usize, ExtractedMessage)>, CmarkError> {
     let events = extract_events(document, None);
     let mut messages = Vec::new();
@@ -1069,12 +1072,8 @@ mod tests {
         skip_languages: &[&str],
         expected: &[(usize, &str)],
     ) {
-        let skip_languages = skip_languages
-            .iter()
-            .map(|language| String::from(*language))
-            .collect::<Vec<_>>();
         assert_eq!(
-            extract_messages_skipping_codeblocks(document, &skip_languages)
+            extract_messages_skipping_codeblocks(document, skip_languages)
                 .unwrap()
                 .iter()
                 .map(|(lineno, msg)| (*lineno, &msg.message[..]))
@@ -2490,54 +2489,6 @@ some_syntax = do_something();
         assert!(reconstructed.contains("TRANSLATED"));
         assert!(reconstructed.contains("Skipped"));
         assert!(!reconstructed.contains("SHOULD_NOT_APPEAR"));
-    }
-
-    #[test]
-    fn translate_events_skipped_codeblock_language() {
-        use polib::catalog::Catalog;
-        use polib::message::Message;
-        use polib::metadata::CatalogMetadata;
-
-        let document = "Some text.\n\
-                        \n\
-                        ```toml\n\
-                        name = \"TOML string\"\n\
-                        ```\n\
-                        \n\
-                        ```rust\n\
-                        // A Rust comment\n\
-                        ```\n";
-
-        // Translate every message extracted from the document. The
-        // TOML code block is skipped, so the catalog has no message
-        // for it.
-        let mut catalog = Catalog::new(CatalogMetadata::new());
-        for (_, extracted) in
-            extract_messages_skipping_codeblocks(document, &[String::from("toml")]).unwrap()
-        {
-            let msg = Message::build_singular()
-                .with_msgstr(extracted.message.to_uppercase())
-                .with_msgid(extracted.message)
-                .done();
-            catalog.append_or_update(msg);
-        }
-
-        let events = extract_events(document, None);
-        let translated = translate_events(&events, &catalog).unwrap();
-        let (reconstructed, _) = reconstruct_markdown(&translated, None).unwrap();
-
-        assert_eq!(
-            reconstructed,
-            "SOME TEXT.\n\
-             \n\
-             ```toml\n\
-             name = \"TOML string\"\n\
-             ```\n\
-             \n\
-             ```rust\n\
-             // A RUST COMMENT\n\
-             ```",
-        );
     }
 
     #[test]
