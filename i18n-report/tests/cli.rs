@@ -108,7 +108,7 @@ fn report_propagates_output_write_error() {
 }
 
 #[test]
-fn diff_reports_added_removed_and_changed_languages_in_order() {
+fn diff_reports_only_added_removed_and_changed_languages_in_order() {
     let directory = tempdir().unwrap();
     let old = directory.path().join("old");
     let new = directory.path().join("new");
@@ -117,8 +117,10 @@ fn diff_reports_added_removed_and_changed_languages_in_order() {
     // Filenames deliberately sort differently from their language metadata.
     write_catalog(&old, "a.po", "fr", "");
     write_catalog(&old, "z.po", "de", "Hallo");
+    write_catalog(&old, "it.po", "it", "Ciao");
     write_catalog(&new, "a.po", "fr", "Bonjour");
     write_catalog(&new, "z.po", "es", "Hola");
+    write_catalog(&new, "it.po", "it", "Ciao");
     fs::write(new.join("ignored.txt"), "not a PO file").unwrap();
     fs::write(new.join("ignored.pot"), "not a PO file").unwrap();
     fs::create_dir(new.join("ignored-directory")).unwrap();
