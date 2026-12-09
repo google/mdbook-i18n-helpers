@@ -328,6 +328,15 @@ mod tests {
         );
     }
 
+    #[test]
+    fn translate_preserves_trailing_whitespace_in_a_code_block_at_eof() {
+        let catalog = create_catalog(&[("\"hello\"", "\"bonjour\"")]);
+        assert_eq!(
+            translate("```rust\n\"hello\" \t", &catalog).unwrap(),
+            "```rust\n\"bonjour\" \t\n```"
+        );
+    }
+
     // Multiple line comments in a row in a code block
     #[test]
     fn test_translate_code_block_multiple_line_comments() {
