@@ -219,6 +219,15 @@ mod tests {
     }
 
     #[test]
+    fn test_translate_keeps_source_for_empty_translation() {
+        let catalog = create_catalog(&[("Hello", ""), ("Goodbye", "Au revoir")]);
+        assert_eq!(
+            translate("Hello\n\nGoodbye", &catalog).unwrap(),
+            "Hello\n\nAu revoir"
+        );
+    }
+
+    #[test]
     fn test_translate_single_paragraph() {
         let catalog = create_catalog(&[("foo bar", "FOO BAR")]);
         // The output is normalized so the newline disappears.
