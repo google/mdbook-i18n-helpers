@@ -58,18 +58,23 @@ fn report_writes_language_rows_sorted_by_translated_count() {
     let directory = tempdir().unwrap();
     let german = write_catalog(directory.path(), "de.po", "de", "");
     let french = write_catalog(directory.path(), "fr.po", "fr", "Bonjour");
-    let report = directory.path().join("report.html");
-
-    assert_eq!(
-        stdout(&run(&[Path::new("report"), &report, &german, &french])),
-        ""
-    );
-    let html = fs::read_to_string(report).unwrap();
-    let html = html.split_whitespace().collect::<Vec<_>>().join(" ");
     let french_row = "<td>fr</td> <td>2026-01-02 03:04+0000</td> <td>1</td> <td>1</td> <td>0</td> <td>0</td> <td>0</td>";
     let german_row = "<td>de</td> <td>2026-01-02 03:04+0000</td> <td>1</td> <td>0</td> <td>0</td> <td>1</td> <td>0</td>";
-    assert!(html.find(french_row).unwrap() < html.find(german_row).unwrap());
-    assert!(html.contains("class=\"bar translated\" style=\"width: 100.0%\""));
+
+    for (first, second) in [(&german, &french), (&french, &german)] {
+        let report = first.with_extension("html");
+        assert_eq!(
+            stdout(&run(&[Path::new("report"), &report, first, second])),
+            ""
+        );
+        let html = fs::read_to_string(report).unwrap();
+        let html = html.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(
+            html.find(french_row).unwrap() < html.find(german_row).unwrap(),
+            "expected French before German with {first:?} as the first catalogue"
+        );
+        assert!(html.contains("class=\"bar translated\" style=\"width: 100.0%\""));
+    }
 }
 
 #[test]
