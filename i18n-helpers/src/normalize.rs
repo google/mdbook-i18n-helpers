@@ -788,6 +788,7 @@ mod tests {
                 "[ref]: https://example.com/target-ref",
                 "[ref]: https://example.com/target-ref",
             ),
+            ("Next paragraph.", "Nächster Absatz."),
         ]);
         let normalized = normalize(catalog).expect("Could not normalize");
         let messages = normalized
@@ -796,10 +797,13 @@ mod tests {
             .collect::<Vec<_>>();
         assert_eq!(
             messages,
-            &[(
-                "First line of target. Second line with [ref](https://example.com/target-ref). Third line of target.",
-                "foo.md:0"
-            )]
+            &[
+                (
+                    "First line of target. Second line with [ref](https://example.com/target-ref). Third line of target.",
+                    "foo.md:0"
+                ),
+                ("Next paragraph.", "foo.md:2"),
+            ]
         );
     }
 
