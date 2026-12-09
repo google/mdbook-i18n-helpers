@@ -105,6 +105,9 @@ msgstr ""
 
 msgid "Hello"
 msgstr "Hej"
+
+msgid "Welcome to the book."
+msgstr "Velkommen til bogen."
 "#;
 
     /// Create a context for a book rooted in a fresh temporary directory.
@@ -132,9 +135,9 @@ msgstr "Hej"
         book
     }
 
-    fn chapter_content(book: &Book) -> &str {
+    fn first_chapter(book: &Book) -> &Chapter {
         match book.items.first() {
-            Some(BookItem::Chapter(chapter)) => &chapter.content,
+            Some(BookItem::Chapter(chapter)) => chapter,
             item => panic!("expected a chapter, got {item:?}"),
         }
     }
@@ -203,11 +206,15 @@ msgstr "Hej"
     }
 
     #[test]
-    fn test_run_translates_book() {
+    fn test_run_translates_chapter_name_and_content() {
         let (ctx, _tmpdir) = create_context("[book]\nlanguage = \"da\"");
         write_po_file(&ctx, "po/da.po", DANISH_PO);
-        let book = Gettext.run(&ctx, create_book("Hello")).unwrap();
-        assert_eq!(chapter_content(&book), "Hej");
+        let book = Gettext
+            .run(&ctx, create_book("Welcome to the book."))
+            .unwrap();
+        let chapter = first_chapter(&book);
+        assert_eq!(chapter.name, "Hej");
+        assert_eq!(chapter.content, "Velkommen til bogen.");
     }
 
     #[test]
@@ -217,14 +224,14 @@ msgstr "Hej"
         );
         write_po_file(&ctx, "translations/da.po", DANISH_PO);
         let book = Gettext.run(&ctx, create_book("Hello")).unwrap();
-        assert_eq!(chapter_content(&book), "Hej");
+        assert_eq!(first_chapter(&book).content, "Hej");
     }
 
     #[test]
     fn test_run_without_po_file_leaves_book_unchanged() {
         let (ctx, _tmpdir) = create_context("[book]\nlanguage = \"da\"");
         let book = Gettext.run(&ctx, create_book("Hello")).unwrap();
-        assert_eq!(chapter_content(&book), "Hello");
+        assert_eq!(first_chapter(&book).content, "Hello");
     }
 
     #[test]
