@@ -152,4 +152,15 @@ mod tests {
         builder.push("Hands-on Rust!");
         assert_eq!(get_str(&builder), "hands-on-rust.pot");
     }
+
+    #[test]
+    fn chapter_filenames_for_c_and_cpp() {
+        let mut builder = UniquePathBuilder::new(1);
+        builder.push("C");
+        assert_eq!(get_str(&builder), "c.pot");
+
+        builder.pop();
+        builder.push("C++");
+        assert_eq!(get_str(&builder), "cpp.pot");
+    }
 }
