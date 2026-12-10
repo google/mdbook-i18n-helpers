@@ -218,6 +218,29 @@ msgstr "Velkommen til bogen."
     }
 
     #[test]
+    fn test_run_translates_plain_and_formatted_uses_of_a_summary_title() {
+        let (ctx, _tmpdir) = create_context("[book]\nlanguage = \"da\"");
+        write_po_file(
+            &ctx,
+            "po/da.po",
+            r#"msgid ""
+msgstr ""
+"Language: da\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#: src/SUMMARY.md:3
+msgid "**Hello**"
+msgstr "**Hej**"
+"#,
+        );
+
+        let book = Gettext.run(&ctx, create_book("**Hello**")).unwrap();
+        let chapter = first_chapter(&book);
+        assert_eq!(chapter.name, "Hej");
+        assert_eq!(chapter.content, "**Hej**");
+    }
+
+    #[test]
     fn test_run_with_custom_po_dir() {
         let (ctx, _tmpdir) = create_context(
             "[book]\nlanguage = \"da\"\n\n[preprocessor.gettext]\npo-dir = \"translations\"",
