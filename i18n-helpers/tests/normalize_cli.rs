@@ -86,6 +86,43 @@ fn normalize_writes_normalized_catalog() {
 }
 
 #[test]
+fn normalize_resolves_reference_links_from_the_markdown_source() {
+    let directory = tempdir().unwrap();
+    let input = directory.path().join("input.po");
+    let output = directory.path().join("output.po");
+    fs::write(
+        directory.path().join("chapter.md"),
+        "Read the [guide][book].\n\n[book]: guide.md\n",
+    )
+    .unwrap();
+    fs::write(
+        &input,
+        r#"msgid ""
+msgstr ""
+"Language: fr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#: chapter.md:1
+msgid "Read the [guide][book]."
+msgstr "Lisez le [guide][book]."
+"#,
+    )
+    .unwrap();
+
+    let result = run(directory.path(), &[&input, &output]);
+    assert!(result.status.success(), "{result:?}");
+    let catalog = po_file::parse(&output).unwrap();
+    let messages = catalog
+        .messages()
+        .map(|message| (message.msgid(), message.msgstr().unwrap()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        messages,
+        &[("Read the [guide](guide.md).", "Lisez le [guide](guide.md).")]
+    );
+}
+
+#[test]
 fn wrong_number_of_arguments_prints_usage() {
     let directory = tempdir().unwrap();
     let input = directory.path().join("input.po");
