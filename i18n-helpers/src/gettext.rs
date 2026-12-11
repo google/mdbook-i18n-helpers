@@ -120,6 +120,7 @@ pub fn translate_book(catalog: &Catalog, book: &mut Book) -> anyhow::Result<()> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mdbook_preprocessor::book::Chapter;
     use polib::message::{Message, MessageMutView};
     use polib::metadata::CatalogMetadata;
     use pretty_assertions::assert_eq;
@@ -675,6 +676,20 @@ mod tests {
             ```\n\
             ````",
         );
+    }
+
+    #[test]
+    fn test_translate_book_visits_nested_chapters() {
+        let mut parent = Chapter::new("Parent", "Start".into(), "parent.md", vec![]);
+        let child = Chapter::new("Child", "Next".into(), "child.md", vec!["Parent".into()]);
+        parent.sub_items.push(BookItem::Chapter(child));
+        let mut book = create_book(vec![BookItem::Chapter(parent)]);
+        let catalog = create_catalog(&[("Start", "Début"), ("Next", "Suite")]);
+
+        translate_book(&catalog, &mut book).unwrap();
+
+        let contents: Vec<_> = book.chapters().map(|ch| ch.content.as_str()).collect();
+        assert_eq!(contents, ["Début", "Suite"]);
     }
 
     // https://github.com/Byron/pulldown-cmark-to-cmark/issues/91.
