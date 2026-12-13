@@ -12,6 +12,14 @@ impl Renderer for Xgettext {
     }
 
     fn render(&self, ctx: &RenderContext) -> anyhow::Result<()> {
+        if ctx
+            .config
+            .get::<bool>("output.xgettext.disabled")?
+            .unwrap_or(false)
+        {
+            return Ok(());
+        }
+
         fs::create_dir_all(&ctx.destination)
             .with_context(|| format!("Could not create {}", ctx.destination.display()))?;
         let catalogs =
