@@ -14,7 +14,7 @@
 
 //! This file contains main logic used by the binary `mdbook-xgettext`.
 
-mod paths;
+pub(crate) mod paths;
 
 use std::collections::HashMap;
 use std::io;
@@ -180,16 +180,8 @@ where
         .get::<usize>("output.xgettext.depth")?
         .unwrap_or(0);
 
-    // The catalog from the summary data will exist in the single pot
-    // file for a depth of 0, will exist in a top-level separate
-    // `summary.pot` file for a depth of 1, or exist within in a
-    // `summary.pot` file within the default directory for chapters
-    // without a corresponding part title.
-    let mut unique_path_builder = UniquePathBuilder::new(depth);
-    unique_path_builder.push("summary");
-    unique_path_builder.push("summary");
-    catalogs.insert(unique_path_builder.get(), catalog);
-    unique_path_builder.pop();
+    let (mut unique_path_builder, summary_path) = UniquePathBuilder::for_book(depth);
+    catalogs.insert(summary_path, catalog);
 
     // Next, we add the part-title and chapter contents.
     for item in &ctx.book.items {
@@ -199,8 +191,7 @@ where
             // exists within.
 
             // Exit current part title and enter the new one.
-            unique_path_builder.pop();
-            unique_path_builder.push(title);
+            unique_path_builder.start_part(title);
         } else if let BookItem::Chapter(chapter) = item {
             // Add the contents for all of the sub-chapters within the
             // current chapter.
