@@ -41,6 +41,15 @@ impl MessageStats {
 
     /// Converts the stats to a map of numbers to be used in context for a Tera template.
     pub fn to_context(&self) -> BTreeMap<String, Value> {
+        let total = self.total();
+        let percent = |count: u32| {
+            if total == 0 {
+                0.0
+            } else {
+                100.0 * f64::from(count) / f64::from(total)
+            }
+        };
+
         let mut context: BTreeMap<String, Value> = BTreeMap::new();
         context.insert("language".to_string(), self.language.as_str().into());
         context.insert(
@@ -62,21 +71,21 @@ impl MessageStats {
         );
         context.insert(
             "non_translated_percent".to_string(),
-            (100.0 * f64::from(self.non_translated_count) / f64::from(self.total())).into(),
+            percent(self.non_translated_count).into(),
         );
         context.insert(
             "translated_percent".to_string(),
-            (100.0 * f64::from(self.translated_count) / f64::from(self.total())).into(),
+            percent(self.translated_count).into(),
         );
         context.insert(
             "fuzzy_non_translated_percent".to_string(),
-            (100.0 * f64::from(self.fuzzy_non_translated_count) / f64::from(self.total())).into(),
+            percent(self.fuzzy_non_translated_count).into(),
         );
         context.insert(
             "fuzzy_translated_percent".to_string(),
-            (100.0 * f64::from(self.fuzzy_translated_count) / f64::from(self.total())).into(),
+            percent(self.fuzzy_translated_count).into(),
         );
-        context.insert("total".to_string(), self.total().into());
+        context.insert("total".to_string(), total.into());
         context
     }
 
@@ -226,6 +235,19 @@ mod tests {
     fn total_includes_all_statuses() {
         assert_eq!(MessageStats::default().total(), 0);
         assert_eq!(sample_stats().total(), 16);
+    }
+
+    #[test]
+    fn empty_catalog_has_zero_percentages() {
+        let context = MessageStats::default().to_context();
+        for key in [
+            "non_translated_percent",
+            "translated_percent",
+            "fuzzy_non_translated_percent",
+            "fuzzy_translated_percent",
+        ] {
+            assert_eq!(context[key], Value::from(0.0), "{key}");
+        }
     }
 
     #[test]
