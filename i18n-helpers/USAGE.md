@@ -83,6 +83,30 @@ MDBOOK_OUTPUT='{"xgettext": {}}' \
 
 You will find the generated POT file as `po/messages.pot`.
 
+To keep extraction settings in `book.toml` and skip extraction during normal
+HTML builds, use:
+
+```toml
+[output.html]
+
+[output.xgettext]
+optional = true
+disabled = true
+granularity = 0
+```
+
+`disabled` defaults to `false`. When set to `true`, the renderer skips
+extraction. The separate `optional` setting lets mdBook build the HTML when
+`mdbook-xgettext` is missing. With the renderer installed, generate the
+catalogue using the saved settings by overriding only `disabled`:
+
+```shell
+MDBOOK_OUTPUT__XGETTEXT__DISABLED=false mdbook build -d po
+```
+
+With both outputs configured, the template is written to
+`po/xgettext/messages.pot`.
+
 To extract the text into smaller `.pot` files based on the text's Markdown
 outline, use the `depth` parameter. For a `depth` of `1`, the `.pot` lines will
 be separated into a file for each section or chapter title. Use greater values

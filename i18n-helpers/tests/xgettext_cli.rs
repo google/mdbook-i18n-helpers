@@ -16,7 +16,46 @@ use anyhow::Context;
 use mdbook_driver::MDBook;
 use mdbook_renderer::RenderContext;
 use polib::po_file;
-use std::{fs, io::Seek, process::Command};
+use std::{fs, io::Seek, path::Path, process::Command};
+
+#[test]
+fn xgettext_can_be_disabled_without_losing_its_settings() -> anyhow::Result<()> {
+    let root = tempfile::tempdir()?;
+    let src = root.path().join("src");
+    fs::create_dir(&src)?;
+    fs::write(
+        root.path().join("book.toml"),
+        "[output.xgettext]\noptional = true\ndisabled = true\ngranularity = 0",
+    )?;
+    fs::write(src.join("SUMMARY.md"), "# Summary\n\n- [Intro](intro.md)")?;
+    fs::write(src.join("intro.md"), "Welcome to the guide.")?;
+
+    let book = MDBook::load(root.path())?;
+    let destination = root.path().join("po");
+    let mut context = RenderContext::new(book.root, book.book, book.config, &destination);
+    let run = |context: &RenderContext| -> anyhow::Result<()> {
+        let mut input = tempfile::tempfile()?;
+        serde_json::to_writer(&mut input, context)?;
+        input.rewind()?;
+        let status = Command::new(env!("CARGO_BIN_EXE_mdbook-xgettext"))
+            .stdin(input)
+            .status()?;
+        assert!(status.success(), "mdbook-xgettext exited with {status}");
+        Ok(())
+    };
+
+    run(&context)?;
+    assert!(!destination.exists());
+
+    context.config.set("output.xgettext.disabled", false)?;
+    run(&context)?;
+    let catalogue = po_file::parse(&destination.join("messages.pot"))?;
+    let message = catalogue
+        .find_message(None, "Welcome to the guide.", None)
+        .context("missing chapter message")?;
+    assert_eq!(Path::new(message.source()), Path::new("src/intro.md"));
+    Ok(())
+}
 
 #[test]
 fn xgettext_writes_separate_catalogues_for_the_summary_and_chapter() -> anyhow::Result<()> {
