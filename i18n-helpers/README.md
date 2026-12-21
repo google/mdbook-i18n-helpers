@@ -33,6 +33,9 @@ You can customize the plugins in your `book.toml` file.
   line numbers down to the nearest multiple of _n_. Set this to `0` to remove
   line numbers completely from the PO file. This can help reduce churn in your
   PO files when messages edited.
+- `output.xgettext.skip-codeblock-languages` (default: `[]`): Set this to a list
+  of languages, such as `["toml", "shell"]`, to extract nothing from the code
+  blocks written in them. See [USAGE](USAGE.md) for details.
 
 ## Changelog
 
