@@ -179,6 +179,26 @@ MDBOOK_BOOK__LANGUAGE=xx mdbook build -d book/xx
 This will set the book's language to `xx` and store the generated files in
 `book/xx`.
 
+### Using Split Catalogues
+
+If you extracted several POT files, set `depth` to the same positive value you
+used for `output.xgettext.depth`.
+
+```toml
+[preprocessor.gettext]
+after = ["links"]
+depth = 2
+```
+
+Keep the template layout under `po/<language>/`, using `.po` extensions. For
+example, the templates `summary/summary.pot` and `guide/introduction.pot` become
+`po/da/summary/summary.po` and `po/da/guide/introduction.po` for Danish. If you
+set `po-dir`, use that directory in place of `po`.
+
+The summary catalogue supplies chapter and part titles. When a catalogue is
+missing, its text stays in the source language. With the default `depth` of `0`,
+the preprocessor reads a single file such as `po/da.po`.
+
 ### Serving a Translated Book
 
 Like normal, you can use `mdbook serve` to view your translation as you work on

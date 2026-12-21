@@ -46,6 +46,22 @@ impl UniquePathBuilder {
         }
     }
 
+    /// Reserve the summary catalogue and start in the part for chapters
+    /// that precede the first named part.
+    pub fn for_book(max_depth: usize) -> (Self, PathBuf) {
+        let mut builder = Self::new(max_depth);
+        builder.push("summary");
+        builder.push("summary");
+        let summary_path = builder.get();
+        builder.pop();
+        (builder, summary_path)
+    }
+
+    pub fn start_part(&mut self, title: &str) {
+        self.pop();
+        self.push(title);
+    }
+
     fn format_path_with_counter(&self) -> PathBuf {
         match self.frequency_map.get(&self.current_path) {
             None | Some(1) => self.current_path.clone(),
