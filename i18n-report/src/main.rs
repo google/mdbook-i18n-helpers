@@ -171,3 +171,89 @@ fn po_files(directory: &Path) -> anyhow::Result<Vec<PathBuf>> {
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    fn write_catalog(
+        directory: &Path,
+        filename: &str,
+        language: &str,
+        translation: &str,
+    ) -> PathBuf {
+        let path = directory.join(filename);
+        fs::write(
+            &path,
+            format!(
+                r#"msgid ""
+msgstr ""
+"Language: {language}\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Hello"
+msgstr "{translation}"
+"#
+            ),
+        )
+        .unwrap();
+        path
+    }
+
+    #[test]
+    fn po_files_only_returns_po_files() {
+        let directory = tempdir().unwrap();
+        let danish = write_catalog(directory.path(), "da.po", "da", "Hej");
+        let french = write_catalog(directory.path(), "fr.po", "fr", "Bonjour");
+        // The template and any other files in the directory are ignored.
+        write_catalog(directory.path(), "messages.pot", "", "");
+        fs::write(directory.path().join("README.md"), "Translations").unwrap();
+        fs::write(directory.path().join("LICENSE"), "").unwrap();
+
+        let mut files = po_files(directory.path()).unwrap();
+        files.sort();
+        assert_eq!(files, vec![danish, french]);
+    }
+
+    #[test]
+    fn po_files_empty_directory() {
+        let directory = tempdir().unwrap();
+        assert_eq!(po_files(directory.path()).unwrap(), Vec::<PathBuf>::new());
+    }
+
+    #[test]
+    fn po_files_missing_directory_is_error() {
+        let directory = tempdir().unwrap();
+        assert!(po_files(&directory.path().join("missing")).is_err());
+    }
+
+    #[test]
+    fn all_stats_reads_each_file() {
+        let directory = tempdir().unwrap();
+        let french = write_catalog(directory.path(), "fr.po", "fr", "Bonjour");
+        let danish = write_catalog(directory.path(), "da.po", "da", "");
+
+        let stats = all_stats(&[french, danish]).unwrap();
+        assert_eq!(stats.len(), 2);
+        assert_eq!(stats[0].language, "fr");
+        assert_eq!(stats[0].translated_count, 1);
+        assert_eq!(stats[0].non_translated_count, 0);
+        assert_eq!(stats[1].language, "da");
+        assert_eq!(stats[1].translated_count, 0);
+        assert_eq!(stats[1].non_translated_count, 1);
+    }
+
+    #[test]
+    fn all_stats_no_files() {
+        assert_eq!(all_stats(&[]).unwrap(), Vec::new());
+    }
+
+    #[test]
+    fn all_stats_missing_file_is_error() {
+        let directory = tempdir().unwrap();
+        let missing = directory.path().join("fr.po");
+        let error = all_stats(&[missing]).unwrap_err();
+        assert!(error.to_string().contains("fr.po"), "{error}");
+    }
+}
