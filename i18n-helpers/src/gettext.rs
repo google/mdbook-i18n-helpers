@@ -73,6 +73,12 @@ pub fn add_stripped_summary_translations(catalog: &mut Catalog) {
             continue;
         }
 
+        // The stripped message has no flags, so a fuzzy translation
+        // would no longer be recognized as such.
+        if msg.is_fuzzy() {
+            continue;
+        }
+
         // SUMMARY.md holds singular chapter titles. A plural entry
         // can't be one, and `msgstr` returns an error for plural
         // messages, so skip it rather than unwrapping.
@@ -211,6 +217,20 @@ mod tests {
             .map(|msg| (msg.msgid(), msg.msgstr().unwrap()))
             .collect::<Vec<_>>();
         assert_eq!(stripped, &[("Foo", "BAR")]);
+    }
+
+    #[test]
+    fn test_add_stripped_summary_translations_skips_fuzzy() {
+        let mut catalog = create_catalog(&[("foo", "FOO"), ("**bar**", "**BAR**")]);
+        for mut msg in catalog.messages_mut() {
+            *msg.source_mut() = String::from("src/SUMMARY.md:1");
+            msg.flags_mut().add_flag("fuzzy");
+        }
+
+        add_stripped_summary_translations(&mut catalog);
+
+        assert_eq!(translate("foo", &catalog).unwrap(), "foo");
+        assert_eq!(translate("bar", &catalog).unwrap(), "bar");
     }
 
     #[test]
