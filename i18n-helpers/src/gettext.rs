@@ -14,7 +14,7 @@
 
 //! This file contains main logic used by the binary `mdbook-gettext`.
 
-use super::{extract_events, reconstruct_markdown, translate_events};
+use super::{extract_events, parallel, reconstruct_markdown, translate_events};
 use anyhow::Context;
 use mdbook_preprocessor::book::{Book, BookItem};
 use polib::catalog::Catalog;
@@ -92,29 +92,33 @@ pub fn add_stripped_summary_translations(catalog: &mut Catalog) {
     }
 }
 
-fn mutate_item(item: &mut BookItem, catalog: &Catalog) -> anyhow::Result<()> {
-    match item {
-        BookItem::Chapter(ch) => {
-            ch.content = translate(&ch.content, catalog)?;
-            ch.name = translate(&ch.name, catalog)?;
+/// Collect the parts of `items` which should be translated.
+fn collect_texts<'a>(items: &'a mut [BookItem], texts: &mut Vec<&'a mut String>) {
+    for item in items {
+        match item {
+            BookItem::Chapter(ch) => {
+                collect_texts(&mut ch.sub_items, texts);
+                texts.push(&mut ch.content);
+                texts.push(&mut ch.name);
+            }
+            BookItem::Separator => {}
+            BookItem::PartTitle(title) => texts.push(title),
         }
-        BookItem::Separator => {}
-        BookItem::PartTitle(title) => {
-            *title = translate(title, catalog)?;
-        }
-    };
-    Ok(())
+    }
 }
 
 /// Translate an entire book.
 pub fn translate_book(catalog: &Catalog, book: &mut Book) -> anyhow::Result<()> {
-    // Unfortunately the `Book` API only allows to mutate *all* the items
-    // through a clousure, with no early bail-out in case of error.
-    // Therefore, let's just collect all the results and return the first error
-    // or `Ok(())`.
-    let mut results = Vec::<anyhow::Result<()>>::new();
-    book.for_each_mut(|item| results.push(mutate_item(item, catalog)));
-    results.into_iter().find(|r| r.is_err()).unwrap_or(Ok(()))
+    let mut texts = Vec::new();
+    collect_texts(&mut book.items, &mut texts);
+    // The texts are independent of each other. Most of the time is
+    // spent on finding strings and comments in the code blocks.
+    parallel::map(texts, |text| {
+        *text = translate(text, catalog)?;
+        Ok(())
+    })
+    .into_iter()
+    .collect()
 }
 
 #[cfg(test)]

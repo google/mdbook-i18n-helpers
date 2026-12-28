@@ -20,7 +20,7 @@ use std::collections::HashMap;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use super::{extract_events, extract_messages, reconstruct_markdown, wrap_sources};
+use super::{extract_events, extract_messages, parallel, reconstruct_markdown, wrap_sources};
 use anyhow::{anyhow, Context};
 use mdbook_renderer::RenderContext;
 use mdbook_renderer::{book, book::BookItem};
@@ -192,6 +192,7 @@ where
     unique_path_builder.pop();
 
     // Next, we add the part-title and chapter contents.
+    let mut chapters = Vec::new();
     for item in &ctx.book.items {
         if let BookItem::PartTitle(title) = item {
             // Iterating through the book in section-order, the
@@ -204,25 +205,29 @@ where
         } else if let BookItem::Chapter(chapter) = item {
             // Add the contents for all of the sub-chapters within the
             // current chapter.
-            for Chapter {
-                content,
-                source,
-                destination,
-            } in get_subcontent_for_chapter(chapter, &mut unique_path_builder)
-            {
-                let catalog = catalogs
-                    .entry(destination)
-                    .or_insert(Catalog::new(generate_catalog_metadata(ctx)));
-                let path = ctx.config.book.src.join(&source);
-                for (lineno, extracted) in extract_messages(&content).context(anyhow!(
-                    "Failed to extract messages in chapter {}",
-                    chapter.name
-                ))? {
-                    let msgid = extracted.message;
-                    let source = build_source(&path, lineno, granularity);
-                    add_message(catalog, &msgid, &source, &extracted.comment);
-                }
+            for subcontent in get_subcontent_for_chapter(chapter, &mut unique_path_builder) {
+                chapters.push((&chapter.name, subcontent));
             }
+        }
+    }
+
+    // Extracting the messages takes most of the time and the chapters
+    // are independent of each other. The messages are then added to
+    // the catalogs in the order of the book.
+    let extracted_chapters = parallel::map(chapters, |(name, chapter)| {
+        extract_messages(&chapter.content)
+            .with_context(|| format!("Failed to extract messages in chapter {name}"))
+            .map(|messages| (chapter, messages))
+    });
+    for extracted_chapter in extracted_chapters {
+        let (chapter, messages) = extracted_chapter?;
+        let catalog = catalogs
+            .entry(chapter.destination)
+            .or_insert(Catalog::new(generate_catalog_metadata(ctx)));
+        let path = ctx.config.book.src.join(&chapter.source);
+        for (lineno, extracted) in messages {
+            let source = build_source(&path, lineno, granularity);
+            add_message(catalog, &extracted.message, &source, &extracted.comment);
         }
     }
 
