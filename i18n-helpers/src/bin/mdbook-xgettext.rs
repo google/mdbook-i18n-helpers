@@ -27,7 +27,7 @@ use mdbook_renderer::{RenderContext, Renderer};
 use std::io;
 
 fn main() -> anyhow::Result<()> {
-    let ctx = RenderContext::from_json(&mut io::stdin()).context("Parsing stdin")?;
+    let ctx = RenderContext::from_json(io::stdin().lock()).context("Parsing stdin")?;
     let renderer = Xgettext {};
     renderer.render(&ctx)
 }
