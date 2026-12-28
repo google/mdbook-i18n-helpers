@@ -27,11 +27,15 @@
 use mdbook_i18n_helpers::preprocessors::Gettext;
 use mdbook_preprocessor::Preprocessor;
 use semver::{Version, VersionReq};
+use std::io::Write;
 use std::{io, process};
 
 /// Execute main logic by this mdbook preprocessor.
 fn preprocess() -> anyhow::Result<()> {
-    let (ctx, book) = mdbook_preprocessor::parse_input(io::stdin())?;
+    // The book is parsed byte by byte and written in small pieces, so
+    // avoid locking stdin for each byte and flushing stdout at each
+    // newline.
+    let (ctx, book) = mdbook_preprocessor::parse_input(io::stdin().lock())?;
     let book_version = Version::parse(&ctx.mdbook_version)?;
     let version_req = VersionReq::parse(mdbook_preprocessor::MDBOOK_VERSION)?;
     #[allow(clippy::print_stderr)]
@@ -47,7 +51,9 @@ fn preprocess() -> anyhow::Result<()> {
     let gettext = Gettext;
     let book = gettext.run(&ctx, book)?;
 
-    serde_json::to_writer(io::stdout(), &book)?;
+    let mut stdout = io::BufWriter::new(io::stdout().lock());
+    serde_json::to_writer(&mut stdout, &book)?;
+    stdout.flush()?;
 
     Ok(())
 }
