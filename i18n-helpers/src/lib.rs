@@ -36,6 +36,7 @@ use syntect::parsing::{ParseState, Scope, ScopeStack, SyntaxSet};
 pub mod directives;
 pub mod gettext;
 pub mod normalize;
+mod parallel;
 pub mod preprocessors;
 pub mod renderers;
 pub mod xgettext;
