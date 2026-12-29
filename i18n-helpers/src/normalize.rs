@@ -60,7 +60,7 @@ fn compute_source(source: &str, delta: usize) -> String {
         if let Some((path, lineno)) = parse_source(path_lineno) {
             new_source.push_str(&format!("{path}:{}", lineno.saturating_add(delta)));
         } else {
-            new_source.push_str(source);
+            new_source.push_str(path_lineno);
         }
     }
 
@@ -759,6 +759,8 @@ mod tests {
             "foo.md:13 bar.md:23"
         );
         assert_eq!(compute_source("unversioned_file", 5), "unversioned_file");
+        assert_eq!(compute_source("foo.md bar.md", 5), "foo.md bar.md");
+        assert_eq!(compute_source("foo.md:10 bar.md", 5), "foo.md:15 bar.md");
         assert_eq!(
             compute_source(&format!("foo.md:{}", usize::MAX - 2), 5),
             format!("foo.md:{}", usize::MAX)
