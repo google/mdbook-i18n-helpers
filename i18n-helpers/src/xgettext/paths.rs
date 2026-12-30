@@ -154,6 +154,17 @@ mod tests {
     }
 
     #[test]
+    fn punctuation_only_chapter_titles_get_distinct_fallback_filenames() {
+        let mut builder = UniquePathBuilder::new(1);
+        builder.push("==");
+        assert_eq!(get_str(&builder), "null.pot");
+
+        builder.pop();
+        builder.push("!=");
+        assert_eq!(get_str(&builder), "null-1.pot");
+    }
+
+    #[test]
     fn chapter_filenames_for_c_and_cpp() {
         let mut builder = UniquePathBuilder::new(1);
         builder.push("C");
