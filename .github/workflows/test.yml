@@ -30,7 +30,7 @@ jobs:
           git diff --exit-code
 
       - name: Install cargo-llvm-cov
-        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
         with:
           tool: cargo-llvm-cov
 
@@ -38,7 +38,7 @@ jobs:
         run: cargo llvm-cov test --all-features --workspace --codecov --locked --output-path codecov_report.json
 
       - name: Upload coverage report to Codecov
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7
         with:
           files: ./codecov_report.json
 
@@ -158,4 +158,4 @@ jobs:
         run: rustup component add rustfmt
 
       - name: Check Formatting
-        uses: dprint/check@371a959e3c77f34a76a03d2c50df2e3f2302d016 # v2.6
+        uses: dprint/check@55ff67cb6b7a470bc648d6f898a8ab820d1bff05 # v2.8
